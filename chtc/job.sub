@@ -31,6 +31,10 @@ requirements            = (Target.HasCHTCStaging == true) && (Target.CUDADriverV
 +WantGlidein            = false
 +GPUJobLength           = "short"
 
+# Standard variables passed from submit.sh (to avoid warnings)
+num_jobs = $(num_jobs:1)
+chtc_user = $(chtc_user:unknown)
+
 queue 1
 #queue 1 params from $(commands_file)
 #queue $(num_jobs) mem, disk, params from $(commands_file)

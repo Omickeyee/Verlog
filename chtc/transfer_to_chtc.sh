@@ -3,7 +3,7 @@ source .env
 
 f=Verlog
 
-cd .. # cd just outside the repo
+cd ../.. # cd just outside the repo
 
 # 1. Create the tarball
 echo "Creating tarball..."
