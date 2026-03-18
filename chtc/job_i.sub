@@ -1,9 +1,8 @@
-# Interactive Verlog CHTC Submit File
+# Python interactive job file
+
 universe = container
 container_image = docker://verlai/verl:vllm012.latest
 
-# For an interactive job, we don't need a specific sh script to run immediately.
-# We just need to give it a dummy sleep command so it holds the node open.
 executable  = /bin/sleep
 arguments   = 1000000
 
@@ -14,8 +13,7 @@ error       = verlog_interactive.err
 stream_output           = true
 should_transfer_files   = YES
 when_to_transfer_output = ON_EXIT
-
-requirements = (Target.HasCHTCStaging == true)
+transfer_input_files    = .env, job.sh
 
 # Compute resources
 request_cpus            = 4
@@ -24,8 +22,9 @@ request_disk            = 200GB
 
 # Extra GPU settings
 request_gpus            = $(n_gpu)
-Requirements            = (Target.CUDADriverVersion >= 12.9)
+requirements            = (Target.HasCHTCStaging == true) && (Target.CUDADriverVersion >= 12.9)
 
+# change to true if *not* using staging for checkpoints and interested in accessing GPUs beyond CHTC
 +WantGPULab = true
 +WantFlocking           = false
 +WantGlidein            = false

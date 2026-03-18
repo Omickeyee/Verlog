@@ -1,6 +1,8 @@
 #!/bin/bash
+source .env
+pid=$1  # ranges from 0 to num_commands*num_jobs-1 
+step=$2 # ranges from 0 to num_jobs-1
 
-# Setup Cache and Environment Variables
 export HOME=$_CONDOR_SCRATCH_DIR
 export TRANSFORMERS_CACHE=$_CONDOR_SCRATCH_DIR/models
 export HF_DATASETS_CACHE=$_CONDOR_SCRATCH_DIR/datasets
@@ -8,8 +10,7 @@ export HF_MODULES_CACHE=$_CONDOR_SCRATCH_DIR/modules
 export HF_METRICS_CACHE=$_CONDOR_SCRATCH_DIR/metrics
 export HF_HOME=$_CONDOR_SCRATCH_DIR/hf_home
 
-# We are requesting 4 GPUs. CHTC renames them.
-export CUDA_VISIBLE_DEVICES=0,1,2,3 
+export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 
 export TORCHINDUCTOR_CACHE_DIR=$_CONDOR_SCRATCH_DIR/torch_cache
 export TORCH_COMPILE_CACHE=$_CONDOR_SCRATCH_DIR/torch_compile_cache
 export XDG_CACHE_HOME=$_CONDOR_SCRATCH_DIR/xdg_cache
@@ -20,21 +21,27 @@ export VLLM_USAGE_DISABLE=1
 export VLLM_ATTENTION_BACKEND=FLASH_ATTN
 export NCCL_P2P_DISABLE=1
 export OUTLINES_CACHE_DIR='/tmp/.outlines'
+export USER=${CHTC_USER}
 export RAY_TMPDIR=/tmp/ray_$USER
 export VLLM_USE_V1=1
 
-# Transfer code from staging (Assumes you packed Verlog into Verlog.tar.gz)
-export USER=okhade
-cp /staging/${USER}/Verlog.tar.gz .
-tar -xzf Verlog.tar.gz
-rm Verlog.tar.gz
-cd Verlog
+# fetch code from /staging/
+CODENAME=Verlog
+echo "fetching code from /staging/${USER}/${CODENAME}.tar.gz"
 
-export PYTHONPATH=.:$PYTHONPATH
+cp /staging/${USER}/${CODENAME}.tar.gz .
+tar -xzf ${CODENAME}.tar.gz
+rm ${CODENAME}.tar.gz
+cd ${CODENAME}
 
-# Ensure huggingface and wandb tokens if needed:
-# huggingface-cli login --token <your hf token>
-export WANDB_API_KEY=""
+wandb login ${WANDB_API_KEY}
+# hf auth login --token ${HF_TOKEN}
+
+export PYTHONPATH=$(pwd):$PYTHONPATH
+
+# Install verl (if not already in the container or if we need the local version)
+# git clone https://github.com/verl-project/verl.git -b v0.7.0
+# pip install -e verl
 
 # Run training
 NUM_ENVS=32
@@ -84,10 +91,9 @@ PYTHONUNBUFFERED=1 python3 -m verl.trainer.main_ppo \
     trainer.critic_warmup_batch_repeat_times=40 \
     trainer.critic_warmup_batch_divide_ratio=4 \
     trainer.logger='["console","wandb"]' \
-    trainer.wandb_keys='["wandb_api_key"]' \
     trainer.project_name='zero' \
     trainer.experiment_name='ppo_epoch' \
-    trainer.n_gpus_per_node=4 \
+    trainer.n_gpus_per_node=2 \
     trainer.nnodes=1 \
     trainer.save_freq=-1 \
     trainer.test_freq=30 \
